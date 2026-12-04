@@ -1,8 +1,8 @@
 CC = cc
-CPPFLAGS += $(shell pkg-config --cflags libcjson)
+CPPFLAGS += $(shell pkg-config --cflags libcjson sqlite3 openssl)
 CFLAGS += -std=c11 -Wall -Wextra -g -D_POSIX_C_SOURCE=200809L -D_FILE_OFFSET_BITS=64
-LDLIBS += $(shell pkg-config --libs libcjson)
-SOURCES = main.c io/io_multiplexing.c net/client.c net/stream.c protocol/frame.c protocol/command.c
+LDLIBS += $(shell pkg-config --libs libcjson sqlite3 openssl)
+SOURCES = main.c io/io_multiplexing.c net/client.c net/stream.c protocol/frame.c protocol/command.c database/db.c auth/auth.c auth/hash.c
 all: file_server
 file_server: $(SOURCES) $(wildcard */*.h)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(SOURCES) -o $@ $(LDLIBS)

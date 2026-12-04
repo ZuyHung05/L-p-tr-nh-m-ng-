@@ -1,12 +1,12 @@
 # IT4062 — File Server nhóm 6
 
-Hưng: nền mạng/resource/auth. Hoàng: ACL/transfer/Web. Bản ngày 1 có C TCP server non-blocking dùng `select()`, TLP và PING. Repo đã có Git; không cần init lại.
+Hưng: nền mạng/resource/auth. Hoàng: ACL/transfer/Web. Server C dùng TCP non-blocking, `select()`, TLP và SQLite. Đã có PING, REGISTER, LOGIN, LOGOUT, GET_PROFILE, UPDATE_PROFILE.
 
 ## Build và chạy trên Ubuntu/WSL
 
 ```bash
 sudo apt update
-sudo apt install build-essential pkg-config libcjson-dev python3
+sudo apt install build-essential pkg-config libcjson-dev libsqlite3-dev libssl-dev python3
 make -C server
 ./server/file_server 1234
 ```
@@ -18,23 +18,18 @@ make -C server test
 make -C server clean
 ```
 
-Port mặc định 1234, bind IPv4 INADDR_ANY, 30 TCP slots. SIGINT/SIGTERM dừng server và đóng socket. Log khởi động ra stdout, lỗi listener ra stderr; chưa có audit DB.
+CLI: `./server/file_server [port] [db_path] [schema_path]`. Mặc định port 1234, DB `file_server.db` trong thư mục làm việc, schema cạnh file thực thi (`server/database/schema.sql`). DB tạo lúc khởi động và giữ tài khoản qua restart. Server bind IPv4 INADDR_ANY, tối đa 30 TCP slots. SIGINT/SIGTERM dừng server và đóng socket; chưa có audit DB.
 
 ## Nội dung
 
-- [Giải thích ngày 1: yêu cầu, lý thuyết và code](docs/giai-thich-ngay-1.md).
-
-- [Protocol](docs/protocol.md): wire format, giới hạn, PING và contract tương lai.
-- [Kiến trúc và bàn giao](docs/architecture.md): ownership và API resource/storage/ACL/transfer.
-- [Kế hoạch và trạng thái ngày 1](docs/day1-plan.md).
 - [Quy tắc triển khai](AGENTS.md).
 
-Ngày 1 chưa có auth, DB runtime, CRUD, transfer hoặc Web. Schema được kiểm tra độc lập bằng SQLite trong Python. Các header chưa implement không được link/call từ server. Ngày 2 tiếp tục SQLite init và REGISTER/LOGIN/LOGOUT/profile; Hoàng triển khai ACL và TCP client/bridge theo contract.
+`docs/` và `tests/` được giữ riêng ở máy nhóm và bị `.gitignore` loại khỏi repo. Chép hai thư mục đó vào gốc repo trước khi chạy `make -C server test`. Header resource/ACL/transfer mới là contract, chưa được link/call từ server. Phần ACL, TCP client dùng chung và bridge thuộc Hoàng chưa tích hợp.
 
 ## Kiểm chứng hiện tại
 
-Đã chạy trên macOS: C test parser, C test queue/partial-send bằng socketpair, Python test schema; đều pass. Core C ngoài dispatcher đã qua syntax check với warning flags. Máy hiện tại chưa có pkg-config/cJSON; chưa build server đầy đủ và chưa chạy integration TCP. Chưa nghiệm thu Linux/WSL; cần chạy `make -C server test` ở môi trường đích. Không có kết quả Linux giả định.
+Đã chạy trên macOS: C test parser/queue, Python test schema và harness SQLite/auth (register, login, profile, restart); đều pass. Mac hiện thiếu pkg-config/cJSON nên chưa build toàn server hoặc chạy integration TCP ngày 2. Cần chạy `make -C server test` trên Linux/WSL trước khi nghiệm thu. PBKDF2 chạy đồng bộ trong event loop nên cần đo độ trễ PING của client khác khi đăng ký/đăng nhập.
 
 ## Tham khảo
 
-Khung socket/select/client/queue tham khảo dự án học tập [MaiMinhQuan/IT4062-file-sharing](https://github.com/MaiMinhQuan/IT4062-file-sharing), bản local ở thư mục ngang cấp `IT4062-file-sharing`. Code TLP, dispatcher PING, schema SQLite và tests được viết cho nhóm 6 theo kế hoạch 10 ngày. Chưa chuyển code auth/group/MySQL/Base64 của repo cũ vào sản phẩm.
+Khung socket/select/client/queue tham khảo dự án học tập [MaiMinhQuan/IT4062-file-sharing](https://github.com/MaiMinhQuan/IT4062-file-sharing), bản local ở thư mục ngang cấp `IT4062-file-sharing`. Code TLP, SQLite/auth và dispatcher được viết cho nhóm 6 theo kế hoạch 10 ngày. Chưa chuyển code group/MySQL/Base64 của repo cũ vào sản phẩm.
