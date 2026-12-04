@@ -1,0 +1,11 @@
+*.o
+server/file_server
+server/test_frame
+server/test_stream
+__pycache__/
+*.db
+*.db-*
+storage/
+.venv/
+/docs/
+/tests/
