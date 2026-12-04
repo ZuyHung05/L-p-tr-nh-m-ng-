@@ -15,8 +15,8 @@ void clients_init(void) {
     clients[i].fd=-1; //dấu hiệu cho biết slot đang trống, chưa chứa socket client.
 }
 /*
- * Chức năng: cấp một slot cho socket đã accept và đặt non-blocking.
- * Đầu vào: fd hợp lệ, đã được caller kiểm FD_SETSIZE.
+ * Chức năng: cấp slot trống cho socket đã được caller đặt non-blocking.
+ * Đầu vào: fd hợp lệ, đã được caller kiểm FD_SETSIZE và đặt non-blocking.
  * Đầu ra: index 0..MAX_CLIENTS-1; -1 khi hết slot.
  * Ownership: thành công thì bảng client quản lý fd; thất bại caller phải close.
  */
@@ -28,8 +28,8 @@ int client_add(int fd) {
             fprintf(stderr,"Connected slot=%d fd=%d\n",i,fd);
             return i;
         }
-        return -1;
     }
+    return -1;
 }
 /*
  * Chức năng: đóng socket và xóa session/buffer để slot dùng cho kết nối mới.

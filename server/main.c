@@ -1,5 +1,6 @@
 #include "io/io_multiplexing.h"
 #include "net/client.h"
+#include "database/db.h"
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <sys/select.h>
@@ -7,21 +8,22 @@
 #include <stdio.h>
 #include <errno.h>
 #include <unistd.h>
+#include <string.h>
 /*
  * Chức năng: tạo TCP listener và chuyển quyền phục vụ các client cho event loop.
- * Đầu vào: argc/argv; argv[1] là port 1..65535, bỏ trống dùng 1234.
+ * Đầu vào: port 1..65535, DB path và schema path tùy chọn theo thứ tự.
  * Đầu ra: exit code 0 khi dừng bình thường, 1 khi tham số/socket/loop lỗi.
  * Tài nguyên: main sở hữu listener và đóng sau loop; loop đóng các client.
  */
 int main(int argc,char **argv) {
     /* Bước 1: đọc port bằng strtol để phát hiện chuỗi rác và số ngoài miền. */
     long port=1234; char *end;
-    if(argc>2) {
-        fprintf(stderr,"Usage: %s [port]\n",argv[0]);
+    if(argc>4) {
+        fprintf(stderr,"Usage: %s [port] [db_path] [schema_path]\n",argv[0]);
         return 1;
     }
     // Nếu người dùng truyền vào đúng một đối số (số port)
-    if (argc == 2) {
+    if (argc >= 2) {
         errno = 0;  // Đặt lại trạng thái lỗi trước khi chuyển đổi
 
         // Chuyển argv[1] thành số hệ 10; end trỏ đến phần chưa chuyển được
@@ -55,6 +57,17 @@ int main(int argc,char **argv) {
     /* Bước 3: chuẩn bị slot trước khi loop accept; chỉ main đóng listener. */
     // Khởi tạo danh sách hoặc dữ liệu quản lý client
     clients_init();
+    /* Mở metadata trước khi phục vụ request; DB thuộc main và đóng sau loop. */
+    const char *db_path=argc>=3?argv[2]:"file_server.db";
+    /* Mặc định tìm schema cạnh executable, không phụ thuộc cwd của make -C. */
+    char default_schema[4096];
+    const char *slash=strrchr(argv[0],'/');
+    int length=slash? (int)(slash-argv[0]):0;
+    if(length<0 || (size_t)length+sizeof("/database/schema.sql")>sizeof(default_schema)) { close(fd); return 1; }
+    if(slash) memcpy(default_schema,argv[0],(size_t)length);
+    snprintf(default_schema+length,sizeof(default_schema)-(size_t)length,"%sdatabase/schema.sql",slash?"/":"");
+    const char *schema_path=argc>=4?argv[3]:default_schema;
+    if(db_open(db_path,schema_path)<0) { close(fd); return 1; }
 
     // Thông báo port mà server đang lắng nghe
     printf("Listening on %ld\n", port);
@@ -65,6 +78,7 @@ int main(int argc,char **argv) {
 
     // Khi vòng lặp kết thúc, đóng socket lắng nghe
     close(fd);
+    db_close();
 
     // Nếu vòng lặp báo lỗi thì trả về 1, ngược lại trả về 0
     if (result < 0) {
